@@ -1,0 +1,111 @@
+name: Verify LeanCert evidence
+description: Independently rebuild exported LeanCert projects and publish a machine-readable audit report.
+author: LeanCert Contributors
+
+branding:
+  icon: check-circle
+  color: blue
+
+inputs:
+  proof-directory:
+    description: Exported LeanCert project or directory to search recursively.
+    required: false
+    default: exported_proofs
+  require-trust:
+    description: Required theorem trust class. Contract v1 supports kernel.
+    required: false
+    default: kernel
+  timeout:
+    description: Per-project Lake build timeout in seconds.
+    required: false
+    default: "900"
+  fail-fast:
+    description: Stop after the first failed artifact.
+    required: false
+    default: "false"
+  report-path:
+    description: Workspace-relative path for the JSON verification report.
+    required: false
+    default: .leancert/verification-report.json
+  upload-report:
+    description: Upload the JSON report as a workflow artifact.
+    required: false
+    default: "true"
+  report-name:
+    description: Name of the uploaded workflow artifact.
+    required: false
+    default: leancert-verification-report
+  python-version:
+    description: Python version used to run the pinned LeanCert verifier.
+    required: false
+    default: "3.11"
+
+outputs:
+  verified:
+    description: Whether every discovered artifact independently rebuilt.
+    value: ${{ steps.verify.outputs.verified }}
+  verified-count:
+    description: Number of independently rebuilt artifacts.
+    value: ${{ steps.verify.outputs.verified-count }}
+  artifact-count:
+    description: Number of discovered artifacts.
+    value: ${{ steps.verify.outputs.artifact-count }}
+  exit-code:
+    description: Stable LeanCert verification exit code (0-4).
+    value: ${{ steps.verify.outputs.exit-code }}
+  report-path:
+    description: Workspace-relative JSON report path.
+    value: ${{ steps.verify.outputs.report-path }}
+  sdk-revision:
+    description: Immutable leancert-python revision used by this action.
+    value: e63e30ef3b5144496059d9b05455a73f80b3cb1b
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    - name: Set up Elan
+      shell: bash
+      env:
+        ELAN_INSTALLER_REVISION: 464c9d28395000a2a0128e07081e4956d50eced2
+      run: |
+        installer="$(mktemp)"
+        trap 'rm -f "$installer"' EXIT
+        curl --proto '=https' --tlsv1.2 --fail --silent --show-error --location \
+          "https://raw.githubusercontent.com/leanprover/elan/${ELAN_INSTALLER_REVISION}/elan-init.sh" \
+          --output "$installer"
+        sh "$installer" -y --default-toolchain none --no-modify-path
+        "$HOME/.elan/bin/elan" --version
+        echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+    - name: Install pinned LeanCert verifier
+      shell: bash
+      env:
+        LEANCERT_SDK_REVISION: e63e30ef3b5144496059d9b05455a73f80b3cb1b
+      run: >-
+        python -m pip install --disable-pip-version-check
+        "leancert @ git+https://github.com/alerad/leancert-python.git@${LEANCERT_SDK_REVISION}"
+
+    - name: Verify exported projects
+      id: verify
+      shell: bash
+      env:
+        LEANCERT_PROOF_DIRECTORY: ${{ inputs.proof-directory }}
+        LEANCERT_REQUIRE_TRUST: ${{ inputs.require-trust }}
+        LEANCERT_TIMEOUT: ${{ inputs.timeout }}
+        LEANCERT_FAIL_FAST: ${{ inputs.fail-fast }}
+        LEANCERT_REPORT_PATH: ${{ inputs.report-path }}
+      run: python "${GITHUB_ACTION_PATH}/scripts/run_action.py"
+
+    - name: Upload verification report
+      if: ${{ always() && inputs.upload-report == 'true' }}
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      with:
+        name: ${{ inputs.report-name }}
+        path: ${{ steps.verify.outputs.report-path }}
+        if-no-files-found: error
+        retention-days: 14
