@@ -83,3 +83,10 @@ Action. Its contract tests use only the Python standard library:
 ```bash
 python -m unittest discover -s tests -v
 ```
+
+## License
+
+The Action wrapper is licensed under the Apache License, Version 2.0. This
+license does not grant rights to the separately distributed LeanCert Python
+SDK installed or invoked by the Action; consult that project's license before
+using it.

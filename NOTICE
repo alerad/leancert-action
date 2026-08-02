@@ -1,0 +1,8 @@
+LeanCert verification action
+Copyright 2026 Alejandro Radisic
+
+This product includes software developed by LeanCert contributors.
+
+The Apache License for this repository covers only the GitHub Action wrapper.
+It does not grant any license to the LeanCert Python SDK, LeanCert evidence,
+or other separately distributed software installed or invoked by the Action.
