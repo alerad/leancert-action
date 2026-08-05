@@ -28,6 +28,8 @@ class ActionConfig:
     require_trust: str
     timeout: float
     fail_fast: bool
+    environment_availability: str
+    environment_libraries: str
     report_path: Path
     report_output: str
 
@@ -54,6 +56,17 @@ class ActionConfig:
         if fail_fast_text not in {"true", "false"}:
             raise ActionInputError("fail-fast must be 'true' or 'false'")
 
+        environment_availability = env.get("LEAN_RUNTIME_AVAILABILITY", "auto").strip()
+        if environment_availability not in {"auto", "required", "local"}:
+            raise ActionInputError(
+                "environment-availability must be 'auto', 'required', or 'local'"
+            )
+        environment_libraries = env.get("LEAN_RUNTIME_LIBRARIES", "").strip()
+        if environment_availability == "required" and not environment_libraries:
+            raise ActionInputError(
+                "environment-libraries must not be empty when availability is required"
+            )
+
         report_output = env.get(
             "LEANCERT_REPORT_PATH", ".leancert/verification-report.json"
         ).strip()
@@ -72,6 +85,8 @@ class ActionConfig:
             require_trust=require_trust,
             timeout=timeout,
             fail_fast=fail_fast_text == "true",
+            environment_availability=environment_availability,
+            environment_libraries=environment_libraries,
             report_path=report_path,
             report_output=report_output,
         )
@@ -161,7 +176,7 @@ def _append_summary(path_text: str | None, report: Mapping[str, Any]) -> None:
         "## LeanCert verification",
         "",
         f"{icon} **{report.get('verified_count', 0)}/{report.get('artifact_count', 0)}** "
-        "exported claims independently rebuilt.",
+        "exported claims independently kernel-checked.",
         "",
         f"Stable exit code: `{report.get('exit_code', 3)}`",
     ]

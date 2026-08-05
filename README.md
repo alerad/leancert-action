@@ -1,7 +1,7 @@
 # LeanCert verification action
 
-`alerad/leancert-action` independently rebuilds exported LeanCert projects in
-GitHub Actions. It is a deliberately thin wrapper around the audited
+`alerad/leancert-action` independently kernel-checks exported LeanCert projects
+in GitHub Actions. It is a deliberately thin wrapper around the audited
 `leancert verify` command: the Action does not rerun numerical search, inspect
 proof certificates itself, or assign a trust class.
 
@@ -42,28 +42,33 @@ verification result.
 | --- | --- | --- |
 | `proof-directory` | `exported_proofs` | Exported project or directory searched recursively |
 | `require-trust` | `kernel` | Required theorem trust class |
-| `timeout` | `900` | Per-project rebuild timeout in seconds |
+| `timeout` | `900` | Per-project kernel-check timeout in seconds |
 | `fail-fast` | `false` | Stop after the first failed artifact |
 | `report-path` | `.leancert/verification-report.json` | Workspace-relative JSON report path |
 | `upload-report` | `true` | Upload the report even when verification fails |
 | `report-name` | `leancert-verification-report` | Uploaded artifact name |
 | `python-version` | `3.11` | Python used by the pinned verifier |
+| `environment-availability` | `auto` | Prefer, require, or bypass downloadable environments (`auto`, `required`, `local`) |
+| `environment-libraries` | LeanCert and shared libraries | Comma-separated environment libraries used for exact replay |
 
 Outputs are `verified`, `verified-count`, `artifact-count`, `exit-code`,
 `report-path`, and `sdk-revision`. Exit codes retain the SDK contract:
 
 | Code | Meaning |
 | --- | --- |
-| `0` | Every discovered artifact independently rebuilt |
+| `0` | Every discovered artifact independently kernel-checked |
 | `1` | Lean rejected at least one exported theorem |
 | `2` | An artifact or Action input was malformed |
 | `3` | Verification infrastructure or the report protocol failed |
-| `4` | A rebuild exceeded its resource limit |
+| `4` | A kernel check exceeded its resource limit |
 
 ## Trust and security boundary
 
 - The SDK is installed from immutable revision
-  `e63e30ef3b5144496059d9b05455a73f80b3cb1b`.
+  `bd9bc6dd4acf09843320c6a2fa3d2b37031aad61`.
+- Lean Runtime 2 opens the artifact's exact environment. It may download that
+  environment from the configured library or reproduce it from source when
+  `environment-availability` permits fallback.
 - Third-party Actions and the Elan bootstrap source are pinned to full commit
   hashes. Each exported project selects its own pinned Lean toolchain.
 - The Action requests no token permissions and does not post comments, mutate
@@ -71,9 +76,9 @@ Outputs are `verified`, `verified-count`, `artifact-count`, `exit-code`,
 - Exported projects contain Lean/Lake build inputs. Run this Action with a
   read-only token and no secrets when verifying untrusted pull requests.
 - Do **not** invoke it from `pull_request_target` on untrusted contributions.
-- A green result means the fixed exported theorem rebuilt under its pinned
-  Lean toolchain and declared `kernel` trust. It does not certify the Python
-  process that originally searched for the certificate.
+- A green result means the fixed exported theorem was kernel-checked under its
+  pinned Lean environment and declared `kernel` trust. It does not certify the
+  Python process that originally searched for the certificate.
 
 ## Development
 

@@ -140,6 +140,25 @@ class RunActionTests(unittest.TestCase):
                 self.assertEqual(run_action.run(env), 2)
                 runner.assert_not_called()
 
+    def test_rejects_unknown_environment_availability(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            env = self._environment(root)
+            env["LEAN_RUNTIME_AVAILABILITY"] = "sometimes"
+            with patch.object(run_action.subprocess, "run") as runner:
+                self.assertEqual(run_action.run(env), 2)
+                runner.assert_not_called()
+
+    def test_required_environment_needs_a_library(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            env = self._environment(root)
+            env["LEAN_RUNTIME_AVAILABILITY"] = "required"
+            env["LEAN_RUNTIME_LIBRARIES"] = ""
+            with patch.object(run_action.subprocess, "run") as runner:
+                self.assertEqual(run_action.run(env), 2)
+                runner.assert_not_called()
+
 
 if __name__ == "__main__":
     unittest.main()
