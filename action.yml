@@ -1,5 +1,5 @@
 name: Verify LeanCert evidence
-description: Independently rebuild exported LeanCert projects and publish a machine-readable audit report.
+description: Independently kernel-check exported LeanCert projects and publish a machine-readable audit report.
 author: LeanCert Contributors
 
 branding:
@@ -16,7 +16,7 @@ inputs:
     required: false
     default: kernel
   timeout:
-    description: Per-project Lake build timeout in seconds.
+    description: Per-project kernel-check timeout in seconds.
     required: false
     default: "900"
   fail-fast:
@@ -39,13 +39,21 @@ inputs:
     description: Python version used to run the pinned LeanCert verifier.
     required: false
     default: "3.11"
+  environment-availability:
+    description: Whether a downloadable environment is preferred, required, or bypassed (auto, required, local).
+    required: false
+    default: auto
+  environment-libraries:
+    description: Comma-separated Lean Runtime environment libraries used for exact replay.
+    required: false
+    default: ghcr.io/alerad/leancert-runtime,ghcr.io/alerad/lean-runtime-cache
 
 outputs:
   verified:
-    description: Whether every discovered artifact independently rebuilt.
+    description: Whether every discovered artifact was independently kernel-checked.
     value: ${{ steps.verify.outputs.verified }}
   verified-count:
-    description: Number of independently rebuilt artifacts.
+    description: Number of independently kernel-checked artifacts.
     value: ${{ steps.verify.outputs.verified-count }}
   artifact-count:
     description: Number of discovered artifacts.
@@ -58,7 +66,7 @@ outputs:
     value: ${{ steps.verify.outputs.report-path }}
   sdk-revision:
     description: Immutable leancert-python revision used by this action.
-    value: e63e30ef3b5144496059d9b05455a73f80b3cb1b
+    value: c4d004d305b34a63ea3f881827f96d7f48584dfd
 
 runs:
   using: composite
@@ -85,7 +93,7 @@ runs:
     - name: Install pinned LeanCert verifier
       shell: bash
       env:
-        LEANCERT_SDK_REVISION: e63e30ef3b5144496059d9b05455a73f80b3cb1b
+        LEANCERT_SDK_REVISION: c4d004d305b34a63ea3f881827f96d7f48584dfd
       run: >-
         python -m pip install --disable-pip-version-check
         "leancert @ git+https://github.com/alerad/leancert-python.git@${LEANCERT_SDK_REVISION}"
@@ -99,6 +107,8 @@ runs:
         LEANCERT_TIMEOUT: ${{ inputs.timeout }}
         LEANCERT_FAIL_FAST: ${{ inputs.fail-fast }}
         LEANCERT_REPORT_PATH: ${{ inputs.report-path }}
+        LEAN_RUNTIME_AVAILABILITY: ${{ inputs.environment-availability }}
+        LEAN_RUNTIME_LIBRARIES: ${{ inputs.environment-libraries }}
       run: python "${GITHUB_ACTION_PATH}/scripts/run_action.py"
 
     - name: Upload verification report
