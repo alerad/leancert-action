@@ -65,7 +65,7 @@ Outputs are `verified`, `verified-count`, `artifact-count`, `exit-code`,
 ## Trust and security boundary
 
 - The SDK is installed from immutable revision
-  `bd9bc6dd4acf09843320c6a2fa3d2b37031aad61`.
+  `c4d004d305b34a63ea3f881827f96d7f48584dfd`.
 - Lean Runtime 2 opens the artifact's exact environment. It may download that
   environment from the configured library or reproduce it from source when
   `environment-availability` permits fallback.
