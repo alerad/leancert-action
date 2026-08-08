@@ -65,8 +65,8 @@ Outputs are `verified`, `verified-count`, `artifact-count`, `exit-code`,
 ## Trust and security boundary
 
 - The SDK is installed from immutable revision
-  `9dac5801c3013b5ee29dd5ce6b4b97d284e98fe7` (the released
-  LeanCert Python 2.0.0 commit).
+  `7ec8f0b0f7e4347188bce6ccfaae5ce4941ebf68` (the LeanCert Python 2.0.3
+  release commit).
 - Lean Runtime 2 opens the artifact's exact environment. It may download that
   environment from the configured library or reproduce it from source when
   `environment-availability` permits fallback.
