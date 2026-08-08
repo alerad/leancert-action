@@ -66,7 +66,7 @@ outputs:
     value: ${{ steps.verify.outputs.report-path }}
   sdk-revision:
     description: Immutable leancert-python revision used by this action.
-    value: 9dac5801c3013b5ee29dd5ce6b4b97d284e98fe7
+    value: 7ec8f0b0f7e4347188bce6ccfaae5ce4941ebf68
 
 runs:
   using: composite
@@ -93,7 +93,7 @@ runs:
     - name: Install pinned LeanCert verifier
       shell: bash
       env:
-        LEANCERT_SDK_REVISION: 9dac5801c3013b5ee29dd5ce6b4b97d284e98fe7
+        LEANCERT_SDK_REVISION: 7ec8f0b0f7e4347188bce6ccfaae5ce4941ebf68
       run: >-
         python -m pip install --disable-pip-version-check
         "leancert @ git+https://github.com/alerad/leancert-python.git@${LEANCERT_SDK_REVISION}"
